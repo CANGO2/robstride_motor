@@ -225,57 +225,39 @@ public:
   }
 
   ReceiveResult receive(double timeout_sec = 0) {
-    // 设置超时时间
-    if (timeout_sec > 0) {
-      struct timeval timeout;
-      timeout.tv_sec = static_cast<int>(timeout_sec);
-      timeout.tv_usec = static_cast<int>((timeout_sec - timeout.tv_sec) * 1e6);
-      setsockopt(socket_fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
-    }
-
-    struct can_frame frame;
-    std::memset(&frame, 0, sizeof(frame));
-
-    ssize_t nbytes = recv(socket_fd, &frame, sizeof(struct can_frame), 0);
-
-    if (nbytes <= 0) {
-      return std::nullopt; // 超时或失败
-    }
-
-    // 检查是否是扩展帧
-    if (!(frame.can_id & CAN_EFF_FLAG)) {
-      throw std::runtime_error("Frame is not extended ID");
-    }
-
-    uint32_t can_id = frame.can_id & CAN_EFF_MASK;
-
-    uint8_t communication_type = (can_id >> 24) & 0x1F;
-    uint16_t extra_data = (can_id >> 8) & 0xFFFF;
-    uint8_t host_id = can_id & 0xFF;
-
-    error_code = uint8_t((can_id >> 16) & 0x3F);
-    pattern = uint8_t((can_id >> 22) & 0x03);
-
-    // std::cout << "canid bits = " << std::bitset<32>(can_id) << std::endl;
-    // std::cout << "data bits = ";
-    // for (int i = 7; i >= 0; --i) { // 从高字节到低字节打印
-    //     std::cout << std::bitset<8>(frame.data[i]) << " ";
-    // }
-    std::cout << "canid = 0x" << std::hex << std::uppercase << can_id
-              << std::dec << std::endl;
-
-    // std::cout << "data = ";
-    for (int i = 0; i < 8; ++i) {
-      std::cout << "data[" << i << "] = 0x" << std::setw(2) << std::setfill('0')
-                << std::hex << std::uppercase << static_cast<int>(frame.data[i])
-                << "  ";
-    }
-    std::cout << std::dec << std::endl; // 恢复为十进制输出
-
-    std::vector<uint8_t> data(frame.data, frame.data + frame.can_dlc);
-
-    return std::make_tuple(communication_type, extra_data, host_id, data);
+  if (timeout_sec > 0) {
+    struct timeval timeout;
+    timeout.tv_sec = static_cast<int>(timeout_sec);
+    timeout.tv_usec = static_cast<int>((timeout_sec - timeout.tv_sec) * 1e6);
+    setsockopt(socket_fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
   }
+
+  struct can_frame frame;
+  std::memset(&frame, 0, sizeof(frame));
+
+  ssize_t nbytes = recv(socket_fd, &frame, sizeof(struct can_frame), 0);
+
+  if (nbytes <= 0) {
+    return std::nullopt;
+  }
+
+  if (!(frame.can_id & CAN_EFF_FLAG)) {
+    throw std::runtime_error("Frame is not extended ID");
+  }
+
+  uint32_t can_id = frame.can_id & CAN_EFF_MASK;
+
+  uint8_t communication_type = (can_id >> 24) & 0x1F;
+  uint16_t extra_data = (can_id >> 8) & 0xFFFF;
+  uint8_t host_id = can_id & 0xFF;
+
+  error_code = uint8_t((can_id >> 16) & 0x3F);
+  pattern = uint8_t((can_id >> 22) & 0x03);
+
+  std::vector<uint8_t> data(frame.data, frame.data + frame.can_dlc);
+
+  return std::make_tuple(communication_type, extra_data, host_id, data);
+}
 
   std::tuple<float, float, float, float> return_data_pvtt() {
     std::cout << "-----position_feedback: " << position_ << std::endl;

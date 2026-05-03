@@ -1,7 +1,6 @@
 cmake_minimum_required(VERSION 3.8)
 project(rs_motor_ros2)
 
-# Default to C++14
 if(NOT CMAKE_CXX_STANDARD)
   set(CMAKE_CXX_STANDARD 14)
 endif()
@@ -12,38 +11,25 @@ endif()
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-# find dependencies
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
 
-# Generate messages
-# rosidl_generate_interfaces(${PROJECT_NAME}
-#   "msg/MotorFeedback.msg"
-#   DEPENDENCIES std_msgs
-# )
-
-# Create a ament index resource to make the package findable
 ament_export_dependencies(rosidl_default_runtime)
 
-# Include directories
 include_directories(
   include
 )
 
-# Declare a cpp library with a different name to avoid conflict
 add_library(${PROJECT_NAME}_lib
   src/motor_cfg.cpp
 )
 
-# Rename the output to avoid confusion
 set_target_properties(${PROJECT_NAME}_lib PROPERTIES
   OUTPUT_NAME ${PROJECT_NAME}
 )
-
-# Use the generated interfaces
 
 ament_target_dependencies(${PROJECT_NAME}_lib
   rclcpp
@@ -51,53 +37,52 @@ ament_target_dependencies(${PROJECT_NAME}_lib
   sensor_msgs
 )
 
-# rosidl_target_interfaces(${PROJECT_NAME}_lib 
-#   ${PROJECT_NAME} "rosidl_typesupport_cpp")
-
-
-# Motor control test executable
-add_executable(rs_motor_ros2
+# MIT 제어 노드
+add_executable(motor_control_set_node
   src/main.cpp
 )
-# add_executable(enable_motor
-#   src/enable_motor.cpp
-# )
 
-ament_target_dependencies(rs_motor_ros2
+ament_target_dependencies(motor_control_set_node
   rclcpp
   std_msgs
 )
-# ament_target_dependencies(enable_motor
-#   rclcpp
-#   std_msgs
-#   can_msgs
-# )
 
-target_link_libraries(rs_motor_ros2
+target_link_libraries(motor_control_set_node
   ${PROJECT_NAME}_lib
 )
-# target_link_libraries(enable_motor
-#   ${PROJECT_NAME}_lib
-# )
 
-# Install include directories
+# 모터 각도 모니터링 노드
+add_executable(motor_monitor_node
+  src/motor_monitor_node.cpp
+)
+
+ament_target_dependencies(motor_monitor_node
+  rclcpp
+  std_msgs
+)
+
+target_link_libraries(motor_monitor_node
+  ${PROJECT_NAME}_lib
+)
+
 install(
   DIRECTORY include/
   DESTINATION include
 )
 
-# Install targets
 install(
-  TARGETS ${PROJECT_NAME}_lib rs_motor_ros2
+  TARGETS
+    ${PROJECT_NAME}_lib
+    motor_control_set_node
+    motor_monitor_node
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION lib/${PROJECT_NAME}
 )
 
-# Install launch files
-# install(
-#   DIRECTORY launch
-#   DESTINATION share/${PROJECT_NAME}
-# )
+install(
+  DIRECTORY launch config
+  DESTINATION share/${PROJECT_NAME}
+)
 
 ament_package()

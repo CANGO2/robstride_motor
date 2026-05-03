@@ -1,0 +1,25 @@
+motor_control_set_node:
+  ros__parameters:
+    can_interface: "can0"
+
+    master_id: 255
+    motor_id: 1
+
+    actuator_type: 3      # ROBSTRIDE_03
+    control_mode: 0       # 0: MIT mode
+
+    target_position: 0.0
+    target_velocity: 0.0
+    target_torque: 0.0
+
+    p_gain: 5.0
+    d_gain: 0.5
+
+    velocity_command: 0.0
+    current_command: 0.0
+
+    pp_speed: 1.0
+    pp_acceleration: 0.5
+    csp_speed: 1.0
+
+    loop_ms: 1
